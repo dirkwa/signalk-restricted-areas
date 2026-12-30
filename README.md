@@ -42,6 +42,7 @@ Then enable and configure it in **Server → Plugin Config → Restricted Areas*
 | **Minimum LFP** | `0` | Hide zones below this Level of Fishing Protection (0 = show all). |
 | **Geofence → enabled** | `true` | Emit proximity notifications. |
 | **Geofence → alertOn** | `["anchoring","entry"]` | Activities that raise an alarm. (`fishing` etc. are opt-in.) |
+| **Geofence → onlyAlertOn** | `false` | Stay silent for zones that limit none of the `alertOn` activities. When off, they still raise a visual alert. |
 | **Geofence → approach radius** | `1852` m (1 NM) | Distance at which an "approaching" alert fires. |
 | **Geofence → look-ahead** | `600` s | COG projection horizon for approach detection. |
 | **Auto-update** | `true` | Periodically check the data repo for a newer dataset. |

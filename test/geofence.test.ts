@@ -85,6 +85,7 @@ function config(over: Partial<GeofenceConfig> = {}): GeofenceConfig {
   return {
     enabled: true,
     alertOn: ['anchoring'],
+    onlyAlertOn: false,
     approachDistanceM: 1852,
     lookaheadSeconds: 600,
     hysteresisM: 200,
@@ -245,6 +246,27 @@ describe('GeofenceEngine — alertOn gating', () => {
     expect(last?.state).toBe('alert')
     expect(last?.method).toEqual(['visual'])
     expect(last?.message).toContain('restricted area')
+  })
+
+  it('with onlyAlertOn, ignores zones that limit no monitored activity', () => {
+    const app = fakeApp()
+    const index = boxIndex([
+      { zone: zone('FISH', 'Fishing Closure', { fishing: 'prohibited' }), ...ZONE_BOX },
+      { zone: zone('ANCHOR', 'Seagrass', { anchoring: 'restricted' }), ...ZONE_BOX }
+    ])
+    const eng = new GeofenceEngine({
+      app,
+      pluginId: 'p',
+      index,
+      config: config({ onlyAlertOn: true })
+    })
+
+    // Approaching, inside, then clear: only the anchoring zone is ever reported.
+    eng.evaluate({ longitude: 0.005, latitude: -0.02 }, { cog: 0, sog: 5 })
+    eng.evaluate(CENTER, { cog: 0, sog: 5 })
+    eng.evaluate({ longitude: 0.005, latitude: 0.05 }, { cog: 0, sog: 5 })
+    expect(app.emitted.map((e) => e.state)).toEqual(['alert', 'warn', 'normal'])
+    expect(new Set(app.emitted.map((e) => e.path))).toEqual(new Set([pathFor('ANCHOR')]))
   })
 
   it('is fully disabled when config.enabled is false', () => {

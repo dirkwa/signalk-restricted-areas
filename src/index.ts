@@ -39,6 +39,7 @@ interface Config {
   geofence: {
     enabled: boolean
     alertOn: Activity[]
+    onlyAlertOn: boolean
     approachDistanceM: number
     lookaheadSeconds: number
     hysteresisM: number
@@ -60,6 +61,7 @@ const DEFAULTS: Config = {
   geofence: {
     enabled: true,
     alertOn: ['anchoring', 'entry'],
+    onlyAlertOn: false,
     approachDistanceM: 1852,
     lookaheadSeconds: 600,
     hysteresisM: 200,
@@ -165,6 +167,13 @@ function buildSchema(datasetDate?: string): object {
             items: { type: 'string', enum: [...ACTIVITIES] },
             default: DEFAULTS.geofence.alertOn,
             uniqueItems: true
+          },
+          onlyAlertOn: {
+            type: 'boolean',
+            title: 'Only notify for these activities',
+            description:
+              'Stay silent for zones that limit none of the activities above. When off, such zones still raise a visual alert.',
+            default: DEFAULTS.geofence.onlyAlertOn
           },
           approachDistanceM: {
             type: 'number',
