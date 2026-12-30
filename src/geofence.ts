@@ -38,6 +38,8 @@ export interface GeofenceApp {
 export interface GeofenceConfig {
   enabled: boolean
   alertOn: Activity[]
+  /** Notify only for zones that prohibit or restrict an activity in `alertOn`. */
+  onlyAlertOn: boolean
   /** Radius (m) around the lookahead point used to bracket approach candidates. */
   approachDistanceM: number
   /** Seconds projected along COG to test for upcoming entry. */
@@ -189,12 +191,12 @@ export class GeofenceEngine {
 
     const inside = new Map<string, ZoneHit>()
     for (const z of this.index.queryPoint(pos.longitude, pos.latitude)) {
-      inside.set(z.siteId, z)
+      if (this.isMonitored(z)) inside.set(z.siteId, z)
     }
 
     const approaching = new Map<string, ZoneHit>()
     for (const z of this.lookaheadHits(pos, motion)) {
-      if (!inside.has(z.siteId)) approaching.set(z.siteId, z)
+      if (!inside.has(z.siteId) && this.isMonitored(z)) approaching.set(z.siteId, z)
     }
 
     for (const [siteId, zone] of inside) this.enterInside(siteId, zone)
@@ -234,6 +236,11 @@ export class GeofenceEngine {
       this.index.queryPoint(ahead.longitude, ahead.latitude).map((z) => z.siteId)
     )
     return candidates.filter((z) => containing.has(z.siteId))
+  }
+
+  /** Without `onlyAlertOn`, zones that limit none of the monitored activities still notify. */
+  private isMonitored(zone: ZoneHit): boolean {
+    return !this.config.onlyAlertOn || zoneSeverity(zone, this.config.alertOn) !== 'info'
   }
 
   private enterInside(siteId: string, zone: ZoneHit): void {
